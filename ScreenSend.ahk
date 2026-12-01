@@ -11,10 +11,10 @@ Persistent
 
 ;@Ahk2Exe-SetName ScreenSend
 ;@Ahk2Exe-SetDescription ScreenSend - send windows to any screen
-;@Ahk2Exe-SetVersion 1.0.0
+;@Ahk2Exe-SetVersion 1.0.1
 
 global APP_NAME := "ScreenSend"
-global APP_VERSION := "1.0.0"
+global APP_VERSION := "1.0.1"
 global TASK_NAME := "ScreenSend"
 global INI := A_ScriptDir "\ScreenSend.ini"
 
@@ -252,13 +252,25 @@ OnShellMessage(wParam, lParam, *) {
     if (wParam != 1 || OpenOn = "remember")  ; 1 = HSHELL_WINDOWCREATED
         return
     hwnd := lParam
-    ; Apps often restore their saved position just after creation.
-    SetTimer(() => PlaceNewWindow(hwnd), -250)
-    SetTimer(() => PlaceNewWindow(hwnd), -800)
+    ; Apps often restore their saved position a moment after creation, and
+    ; slow-starting apps can take a few seconds. Keep checking for ~3 s.
+    for delay in [250, 800, 1600, 3000]
+        SetTimer(PlaceNewWindow.Bind(hwnd), -delay)
 }
 
 PlaceNewWindow(hwnd) {
+    static userTook := Map()
     if OpenOn = "remember" || !IsMovable(hwnd)
+        return
+    ; Once the user grabs the window with the mouse, leave it alone.
+    if userTook.Has(hwnd)
+        return
+    if GetKeyState("LButton", "P") {
+        userTook[hwnd] := true
+        SetTimer(() => userTook.Delete(hwnd), -4000)
+        return
+    }
+    if !DllCall("IsWindowVisible", "Ptr", hwnd)
         return
     try {
         WinGetPos(&x, &y, &w, &h, hwnd)
