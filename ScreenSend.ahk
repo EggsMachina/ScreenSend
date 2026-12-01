@@ -1,6 +1,6 @@
 ; ScreenSend — choose where new windows open, and send any window
 ; (fullscreen games included) to any screen with one hotkey.
-; https://github.com/ (see README.md)
+; https://github.com/EggsMachina/ScreenSend
 ;
 ; Requires AutoHotkey v2.0 (or use the compiled ScreenSend.exe).
 
